@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>리밸런싱 대시보드</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap');
+:root {
+  --bg:#0d0f14; --bg2:#13161e; --bg3:#1a1d28; --bg4:#20243a;
+  --border:rgba(255,255,255,0.08); --border2:rgba(255,255,255,0.15);
+  --text:#e8eaf0; --muted:#6b7280;
+  --green:#22d3a0; --blue:#60a5fa; --amber:#fbbf24;
+  --red:#f87171; --purple:#a78bfa; --teal:#2dd4bf;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:var(--bg); color:var(--text); font-family:'IBM Plex Sans KR',sans-serif; min-height:100vh; padding-bottom:120px; }
+
+/* 헤더 */
+.hd { background:var(--bg2); border-bottom:1px solid var(--border); padding:14px 22px; display:flex; align-items:center; justify-content:space-between; }
+.hd-l { display:flex; align-items:center; gap:10px; }
+.logo { width:28px; height:28px; background:linear-gradient(135deg,var(--teal),var(--purple)); border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:14px; }
+.hd-title { font-size:14px; font-weight:600; }
+.dt { font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--muted); }
+
+/* 탭 */
+.tabs { display:flex; padding:0 22px; border-bottom:1px solid var(--border); background:var(--bg); }
+.tab { padding:10px 18px; font-size:12px; font-weight:500; cursor:pointer; border:none; background:none; color:var(--muted); border-bottom:2px solid transparent; margin-bottom:-1px; display:flex; align-items:center; gap:6px; font-family:inherit; }
+.tab.as { color:var(--blue); border-bottom-color:var(--blue); }
+.tab.ac { color:var(--amber); border-bottom-color:var(--amber); }
+.tdot { width:5px; height:5px; border-radius:50%; }
+.td-s { background:var(--blue); } .td-c { background:var(--amber); }
+
+/* 패널 */
+.panel { display:none; padding:20px 22px 80px; max-width:900px; margin:0 auto; }
+.panel.vis { display:block; }
+
+/* 리밸런싱 날짜 배너 */
+.rb-banner { border-radius:8px; padding:11px 15px; margin-bottom:18px; display:flex; align-items:center; justify-content:space-between; }
+.rb-s { background:rgba(96,165,250,0.07); border:1px solid rgba(96,165,250,0.2); }
+.rb-c { background:rgba(251,191,36,0.07); border:1px solid rgba(251,191,36,0.2); }
+.rb-left { display:flex; align-items:center; gap:10px; }
+.rb-label { font-size:10px; color:var(--muted); margin-bottom:2px; }
+.rb-date { font-size:13px; font-weight:600; }
+.rb-date-s { color:var(--blue); } .rb-date-c { color:var(--amber); }
+.rb-dd { font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--muted); }
+.rb-dd.urg { color:var(--red); } .rb-dd.sn { color:var(--amber); }
+
+/* 섹션 타이틀 */
+.sec-title { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-bottom:10px; }
+
+/* 보유 종목 입력 */
+.holdings-area { margin-bottom:18px; }
+.holding-row { display:grid; grid-template-columns:1fr 1fr auto; gap:8px; margin-bottom:8px; align-items:center; }
+.inp { background:var(--bg2); border:1px solid var(--border2); border-radius:7px; padding:9px 12px; font-size:13px; color:var(--text); font-family:inherit; outline:none; width:100%; }
+.inp:focus { border-color:var(--blue); }
+.inp.amber:focus { border-color:var(--amber); }
+.inp::placeholder { color:var(--muted); font-size:12px; }
+.row-del { background:none; border:1px solid var(--border); border-radius:6px; padding:8px 10px; color:var(--muted); cursor:pointer; font-size:12px; white-space:nowrap; }
+.row-del:hover { color:var(--red); border-color:rgba(248,113,113,0.3); }
+
+/* 추가 버튼 */
+.add-row-btn { display:flex; align-items:center; gap:6px; padding:8px 14px; border-radius:6px; border:1px dashed var(--border2); background:none; color:var(--muted); font-size:12px; cursor:pointer; font-family:inherit; margin-bottom:18px; width:100%; justify-content:center; }
+.add-row-btn:hover { color:var(--text); border-color:var(--border2); background:var(--bg3); }
+
+/* 총합 표시 */
+.total-row { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--bg3); border-radius:7px; margin-bottom:18px; }
+.total-label { font-size:12px; color:var(--muted); }
+.total-amount { font-family:'IBM Plex Mono',monospace; font-size:15px; font-weight:600; }
+.total-s { color:var(--blue); } .total-c { color:var(--amber); }
+
+/* 분석 버튼 */
+.analyze-btn { width:100%; padding:12px; border-radius:8px; border:none; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:20px; }
+.analyze-s { background:rgba(96,165,250,0.15); color:var(--blue); border:1px solid rgba(96,165,250,0.35); }
+.analyze-s:hover { background:rgba(96,165,250,0.25); }
+.analyze-c { background:rgba(251,191,36,0.12); color:var(--amber); border:1px solid rgba(251,191,36,0.3); }
+.analyze-c:hover { background:rgba(251,191,36,0.22); }
+.analyze-btn:disabled { opacity:.4; cursor:not-allowed; }
+.spin { width:13px; height:13px; border:2px solid transparent; border-top-color:currentColor; border-radius:50%; animation:sp .65s linear infinite; }
+@keyframes sp { to { transform:rotate(360deg); } }
+
+/* 결과 카드 */
+.result-card { background:var(--bg2); border:1px solid var(--border); border-radius:10px; }
+.result-hd { padding:10px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.result-lbl { font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.1em; }
+.result-time { font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--muted); }
+.result-body { padding:18px; }
+
+/* 결과 내용 */
+.empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:36px 16px; color:var(--muted); text-align:center; gap:8px; }
+.empty-icon { font-size:24px; opacity:.3; }
+.empty-txt { font-size:11px; line-height:1.7; }
+.loading-state { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:36px 16px; gap:11px; color:var(--muted); }
+.lbar { width:180px; height:2px; background:var(--border); border-radius:1px; overflow:hidden; position:relative; }
+.lbar::after { content:''; position:absolute; left:-60%; width:60%; height:100%; border-radius:1px; animation:lb .9s ease-in-out infinite; }
+.lbar-s::after { background:var(--blue); } .lbar-c::after { background:var(--amber); }
+@keyframes lb { 0% { left:-60%; } 100% { left:110%; } }
+.lmsg { font-family:'IBM Plex Mono',monospace; font-size:11px; animation:fade 1.3s ease-in-out infinite; }
+@keyframes fade { 0%,100% { opacity:.35; } 50% { opacity:1; } }
+
+/* 결과 텍스트 */
+.analysis-result { font-size:13px; line-height:1.55; color:var(--text); white-space:pre-wrap; word-break:break-word; }
+.analysis-result b { color:#fff; font-weight:600; }
+.sec-head { display:inline-block; font-size:11px; letter-spacing:.06em; margin:5px 0 2px; font-weight:600; }
+.sh-s { color:var(--blue); } .sh-c { color:var(--amber); }
+
+/* 액션 배지 */
+.action-hold { display:inline-block; padding:2px 8px; border-radius:4px; font-size:10px; font-weight:600; background:rgba(107,114,128,0.2); color:var(--muted); font-family:'IBM Plex Mono',monospace; }
+.action-buy { display:inline-block; padding:2px 8px; border-radius:4px; font-size:10px; font-weight:600; background:rgba(34,211,160,0.15); color:var(--green); font-family:'IBM Plex Mono',monospace; }
+.action-sell { display:inline-block; padding:2px 8px; border-radius:4px; font-size:10px; font-weight:600; background:rgba(248,113,113,0.15); color:var(--red); font-family:'IBM Plex Mono',monospace; }
+
+.err { background:rgba(248,113,113,0.08); border:1px solid rgba(248,113,113,0.2); border-radius:7px; padding:11px 14px; color:var(--red); font-size:12px; line-height:1.6; }
+
+/* 보유 현황 요약 테이블 */
+.holdings-summary { margin-bottom:16px; }
+.hs-row { display:flex; align-items:center; justify-content:space-between; padding:7px 12px; border-radius:6px; margin-bottom:4px; background:var(--bg3); font-size:12px; }
+.hs-ticker { font-family:'IBM Plex Mono',monospace; font-weight:500; color:var(--text); min-width:70px; }
+.hs-amount { font-family:'IBM Plex Mono',monospace; color:var(--muted); }
+.hs-pct { font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--muted); }
+
+/* 수익률 컬럼 */
+.holding-row { display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:8px; margin-bottom:8px; align-items:center; }
+.inp-pnl { background:var(--bg2); border:1px solid var(--border2); border-radius:7px; padding:9px 12px; font-size:13px; font-family:'IBM Plex Mono',monospace; outline:none; width:100%; text-align:right; }
+.inp-pnl:focus { border-color:var(--purple); }
+.inp-pnl.pos { color:var(--green); border-color:rgba(34,211,160,0.3); }
+.inp-pnl.neg { color:var(--red); border-color:rgba(248,113,113,0.3); }
+.inp-pnl.warn { color:var(--amber); border-color:rgba(251,191,36,0.4); background:rgba(251,191,36,0.05); }
+
+/* 매도 신호 배너 */
+.sell-signal-banner { display:none; background:rgba(251,191,36,0.08); border:1px solid rgba(251,191,36,0.3); border-radius:8px; padding:12px 15px; margin-bottom:14px; }
+.sell-signal-banner.active { display:block; }
+.ssb-title { font-size:12px; font-weight:600; color:var(--amber); margin-bottom:8px; }
+.ssb-list { display:flex; flex-direction:column; gap:5px; }
+.ssb-item { font-size:11px; color:#c0a050; font-family:'IBM Plex Mono',monospace; }
+.ssb-item span { color:var(--amber); font-weight:600; }
+
+/* 컬럼 헤더 */
+.row-header { display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:8px; margin-bottom:5px; }
+.row-header-lbl { font-size:10px; color:var(--muted); font-family:'IBM Plex Mono',monospace; padding:0 4px; }
+
+/* 스크롤바 스타일 */
+.result-body::-webkit-scrollbar,
+.card-body::-webkit-scrollbar { width:5px; }
+.result-body::-webkit-scrollbar-track,
+.card-body::-webkit-scrollbar-track { background:var(--bg3); border-radius:3px; }
+.result-body::-webkit-scrollbar-thumb,
+.card-body::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.15); border-radius:3px; }
+.result-body::-webkit-scrollbar-thumb:hover,
+.card-body::-webkit-scrollbar-thumb:hover { background:rgba(255,255,255,0.3); }
+
+/* ── 반응형 (모바일) ── */
+@media (max-width: 768px) {
+  .hd { padding:10px 14px; flex-wrap:wrap; gap:6px; }
+  .hd-r { flex-wrap:wrap; gap:4px; }
+  .pill { font-size:9px; padding:2px 7px; }
+  .dt { font-size:9px; }
+  .tabs { padding:0 14px; overflow-x:auto; }
+  .tab { padding:8px 12px; font-size:11px; white-space:nowrap; }
+  .panel { padding:12px 14px; }
+  .brow { grid-template-columns:1fr 1fr; gap:8px; }
+  .brow .bc:last-child { grid-column:span 2; }
+  .bc-val { font-size:13px; }
+  .badges { gap:4px; }
+  .badge { font-size:9px; padding:2px 6px; }
+  .notice { font-size:10px; }
+  .btn { padding:10px 14px; font-size:12px; }
+  .card-body { padding:12px; }
+  .result { font-size:12px; line-height:1.55; }
+  .spx-grid { grid-template-columns:1fr 1fr; gap:6px; }
+  .spx-stat-val { font-size:11px; }
+  .spx-stg-item { font-size:10px; }
+  /* 리밸런싱 대시보드 */
+  .holding-row { grid-template-columns:1fr 1fr auto; gap:6px; }
+  .holding-row input:nth-child(3) { grid-column:span 2; }
+  .row-header { grid-template-columns:1fr 1fr auto; }
+  .row-header-lbl:nth-child(3) { display:none; }
+  .total-row { padding:8px 10px; }
+  .total-amount { font-size:13px; }
+  .rb { flex-direction:column; gap:6px; }
+  .rb-date-s, .rb-date-c { font-size:12px; }
+}
+
+/* ── 반응형 (태블릿) ── */
+@media (max-width: 1024px) and (min-width: 769px) {
+  .panel { padding:16px 18px; }
+  .brow { grid-template-columns:1fr 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="hd">
+  <div class="hd-l">
+    <div class="logo">⚖️</div>
+    <span class="hd-title">리밸런싱 대시보드</span>
+  </div>
+  <span class="dt" id="dt">—</span>
+</div>
+
+<div class="tabs">
+  <button class="tab as" id="tab-s" onclick="goTab('s')"><span class="tdot td-s"></span>주식 리밸런싱</button>
+  <button class="tab" id="tab-c" onclick="goTab('c')"><span class="tdot td-c"></span>코인 리밸런싱</button>
+</div>
+
+<!-- 주식 패널 -->
+<div class="panel vis" id="p-s">
+  <div class="rb-banner rb-s">
+    <div class="rb-left">
+      <span style="font-size:18px">🔄</span>
+      <div>
+        <div class="rb-label">정식 리밸런싱 — 분기 마지막 주 금요일 · 월간 점검 — 매월 마지막 주 금요일</div>
+        <div class="rb-date rb-date-s" id="rb-s-date">계산 중...</div>
+        <div class="rb-dd" id="rb-s-dd">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="holdings-area">
+    <div class="sec-title">📋 현재 보유 종목 입력</div>
+    <div class="row-header">
+      <span class="row-header-lbl">종목/티커</span>
+      <span class="row-header-lbl">현재 금액 (₩)</span>
+      <span class="row-header-lbl">현재 수익률 (%)</span>
+      <span class="row-header-lbl"></span>
+    </div>
+    <div class="sell-signal-banner" id="ssb-s">
+      <div class="ssb-title">⚡ 매도 신호 감지 — 최고점 대비 10~15% 이상 하락 종목</div>
+      <div class="ssb-list" id="ssb-list-s"></div>
+    </div>
+    <div id="rows-s"></div>
+    <button class="add-row-btn" onclick="addRow('s')">+ 종목 추가</button>
+    <div class="total-row">
+      <span class="total-label">총 보유 금액</span>
+      <span class="total-amount total-s" id="total-s">₩0</span>
+    </div>
+  </div>
+
+  <button class="analyze-btn analyze-s" id="btn-s" onclick="runAnalysis('s')">
+    📊 리밸런싱 분석 실행
+  </button>
+
+  <div class="result-card">
+    <div class="result-hd">
+      <span class="result-lbl">리밸런싱 추천 리포트</span>
+      <span class="result-time" id="time-s">—</span>
+    </div>
+    <div class="result-body" id="rpt-s">
+      <div class="empty-state">
+        <div class="empty-icon">📊</div>
+        <div class="empty-txt">보유 종목과 금액을 입력한 후<br>분석 실행 버튼을 눌러주세요.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 코인 패널 -->
+<div class="panel" id="p-c">
+  <div class="rb-banner rb-c">
+    <div class="rb-left">
+      <span style="font-size:18px">🔄</span>
+      <div>
+        <div class="rb-label">정기 리밸런싱 — 월 마지막 주 금요일 · 즉시 트리거: BTC ±30% · ETH 60% · 알트 30% 초과</div>
+        <div class="rb-date rb-date-c" id="rb-c-date">계산 중...</div>
+        <div class="rb-dd" id="rb-c-dd">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="holdings-area">
+    <div class="sec-title">📋 현재 보유 코인 입력</div>
+    <div class="row-header">
+      <span class="row-header-lbl">코인</span>
+      <span class="row-header-lbl">현재 금액 (₩)</span>
+      <span class="row-header-lbl">현재 수익률 (%)</span>
+      <span class="row-header-lbl"></span>
+    </div>
+    <div class="sell-signal-banner" id="ssb-c">
+      <div class="ssb-title">⚡ 매도 신호 감지 — 최고점 대비 10~15% 이상 하락 종목</div>
+      <div class="ssb-list" id="ssb-list-c"></div>
+    </div>
+    <div id="rows-c"></div>
+    <button class="add-row-btn" onclick="addRow('c')">+ 코인 추가</button>
+    <div class="total-row">
+      <span class="total-label">총 보유 금액</span>
+      <span class="total-amount total-c" id="total-c">₩0</span>
+    </div>
+  </div>
+
+  <button class="analyze-btn analyze-c" id="btn-c" onclick="runAnalysis('c')">
+    📊 리밸런싱 분석 실행
+  </button>
+
+  <div class="result-card">
+    <div class="result-hd">
+      <span class="result-lbl">리밸런싱 추천 리포트</span>
+      <span class="result-time" id="time-c">—</span>
+    </div>
+    <div class="result-body" id="rpt-c">
+      <div class="empty-state">
+        <div class="empty-icon">🪙</div>
+        <div class="empty-txt">보유 코인과 금액을 입력한 후<br>분석 실행 버튼을 눌러주세요.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ── 날짜 ── */
+  function updateClock() {
+    var el = document.getElementById('dt');
+    if (el) el.textContent = new Date().toLocaleString('ko-KR', {
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul'
+    }) + ' KST';
+  }
+  updateClock();
+  setInterval(updateClock, 30000);
+
+  /* ── 탭 ── */
+  window.goTab = function (t) {
+    ['s', 'c'].forEach(function (x) {
+      document.getElementById('p-' + x).classList.toggle('vis', x === t);
+      var tb = document.getElementById('tab-' + x);
+      tb.className = 'tab' + (x === t ? (x === 's' ? ' as' : ' ac') : '');
+    });
+  };
+
+  /* ── 리밸런싱 날짜 ── */
+  function getLastFriday(year, month) {
+    var last = new Date(year, month + 1, 0);
+    var dow = last.getDay();
+    var offset = dow >= 5 ? dow - 5 : dow + 2;
+    return new Date(year, month, last.getDate() - offset);
+  }
+  function initRebalance() {
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var fmt = function (d) {
+      return d.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
+    };
+    var setRb = function (prefix, date) {
+      if (!date) return;
+      document.getElementById('rb-' + prefix + '-date').textContent = fmt(date);
+      var d = Math.round((date - today) / 86400000);
+      var el = document.getElementById('rb-' + prefix + '-dd');
+      if (d === 0) { el.textContent = '🔔 오늘 리밸런싱!'; el.className = 'rb-dd urg'; }
+      else if (d <= 3) { el.textContent = 'D-' + d + ' ⚠️ 매우 임박'; el.className = 'rb-dd urg'; }
+      else if (d <= 7) { el.textContent = 'D-' + d + ' · 이번 주'; el.className = 'rb-dd sn'; }
+      else { el.textContent = 'D-' + d; el.className = 'rb-dd'; }
+      window['_rb_' + prefix + '_days'] = d;
+      window['_rb_' + prefix + '_date'] = fmt(date);
+    };
+    // 주식: 분기 마지막 금요일
+    var qEnds = [2, 5, 8, 11];
+    var stockDate = null;
+    for (var i = 0; i < 8; i++) {
+      var fi = qEnds.findIndex(function (x) { return x >= today.getMonth(); });
+      var idx = (fi + i) % 4;
+      var yr = today.getFullYear() + Math.floor((fi + i) / 4);
+      var lf = getLastFriday(yr, qEnds[idx]);
+      if (lf >= today) { stockDate = lf; break; }
+    }
+    setRb('s', stockDate);
+    // 코인: 월 마지막 금요일
+    var cryptoDate = null;
+    for (var j = 0; j < 3; j++) {
+      var lf2 = getLastFriday(today.getFullYear(), today.getMonth() + j);
+      if (lf2 >= today) { cryptoDate = lf2; break; }
+    }
+    setRb('c', cryptoDate);
+  }
+  initRebalance();
+
+  /* ── 입력 행 관리 ── */
+  var counters = { s: 0, c: 0 };
+
+  window.addRow = function (t) {
+    var id = ++counters[t];
+    var container = document.getElementById('rows-' + t);
+    var div = document.createElement('div');
+    div.className = 'holding-row';
+    div.id = 'hr-' + t + '-' + id;
+    var ph1 = t === 's' ? '티커 (예: AAPL, SMH)' : '코인 (예: BTC, ETH)';
+    var ph2 = '현재 금액 (원)';
+    div.innerHTML =
+      '<input class="inp' + (t === 'c' ? ' amber' : '') + '" type="text" placeholder="' + ph1 + '" id="tk-' + t + '-' + id + '" oninput="calcTotal(\'' + t + '\')">' +
+      '<input class="inp' + (t === 'c' ? ' amber' : '') + '" type="number" placeholder="' + ph2 + '" id="am-' + t + '-' + id + '" oninput="calcTotal(\'' + t + '\')" min="0">' +
+      '<input class="inp-pnl" type="number" placeholder="현재 수익률 %" id="pnl-' + t + '-' + id + '" step="0.1" oninput="onPnlInput(this,\'' + t + '\',' + id + ')">' +
+      '<button class="row-del" onclick="delRow(\'' + t + '\',' + id + ')">✕</button>';
+    container.appendChild(div);
+  };
+
+  window.delRow = function (t, id) {
+    var el = document.getElementById('hr-' + t + '-' + id);
+    if (el) el.remove();
+    calcTotal(t);
+  };
+
+  window.calcTotal = function (t) {
+    var rows = document.getElementById('rows-' + t).querySelectorAll('[id^="am-' + t + '-"]');
+    var total = 0;
+    rows.forEach(function (inp) { total += parseFloat(inp.value) || 0; });
+    document.getElementById('total-' + t).textContent = '₩' + Math.round(total).toLocaleString('ko-KR');
+    checkSellSignals(t);
+  };
+
+  window.onPnlInput = function (el, t, id) {
+    var val = parseFloat(el.value) || 0;
+    el.className = 'inp-pnl';
+    if (val > 0) el.classList.add('pos');
+    else if (val < 0) el.classList.add('neg');
+    // 수익 중인데 최고점 대비 하락 감지 (입력값이 수익률이면 고점 대비 현재를 추정)
+    // 수익률이 양수지만 고점 대비 10~15% 이상 빠진 경우 경고
+    // 사용자가 수익률을 음수로 바꾸거나 줄여 입력하는 시점 기준으로 감지
+    checkSellSignals(t);
+  };
+
+  window.checkSellSignals = function (t) {
+    var container = document.getElementById('rows-' + t);
+    var tickers = container.querySelectorAll('[id^="tk-' + t + '-"]');
+    var pnls = container.querySelectorAll('[id^="pnl-' + t + '-"]');
+    var signals = [];
+
+    tickers.forEach(function (tk, i) {
+      var ticker = tk.value.trim().toUpperCase();
+      var pnl = parseFloat(pnls[i] ? pnls[i].value : 0) || 0;
+      if (!ticker) return;
+
+      // 수익률이 양수(수익 중)이지만 10~15% 이상 하락한 경우
+      // 사용자가 최고점 대비 현재 수익률로 입력했다고 가정
+      // 이전에 더 높은 수익률을 기록했을 것으로 추정 - 여기선 음수 전환 or 낮은 양수 감지
+      var storedKey = 'peak_' + t + '_' + ticker;
+      var storedPeak = parseFloat(window[storedKey] || pnl);
+
+      // 최고점 갱신
+      if (pnl > storedPeak) {
+        window[storedKey] = pnl;
+        storedPeak = pnl;
+        if (pnls[i]) pnls[i].className = 'inp-pnl pos';
+      }
+
+      // 최고점 대비 하락 계산
+      if (storedPeak > 0) {
+        var dropFromPeak = storedPeak - pnl;
+        if (dropFromPeak >= 10) {
+          signals.push({ ticker: ticker, peak: storedPeak, current: pnl, drop: dropFromPeak });
+          if (pnls[i]) { pnls[i].className = 'inp-pnl warn'; }
+        }
+      }
+    });
+
+    var banner = document.getElementById('ssb-' + t);
+    var list = document.getElementById('ssb-list-' + t);
+    if (signals.length > 0) {
+      banner.classList.add('active');
+      list.innerHTML = signals.map(function (s) {
+        return '<div class="ssb-item"><span>' + s.ticker + '</span> — 최고점 +' + s.peak.toFixed(1) + '% → 현재 ' + (s.current >= 0 ? '+' : '') + s.current.toFixed(1) + '% (고점 대비 <span>-' + s.drop.toFixed(1) + '%</span> 하락) ⚠️ 매도 검토 신호</div>';
+      }).join('');
+    } else {
+      banner.classList.remove('active');
+      list.innerHTML = '';
+    }
+  };
+
+  /* ── 보유 종목 수집 ── */
+  function getHoldings(t) {
+    var container = document.getElementById('rows-' + t);
+    var tickers = container.querySelectorAll('[id^="tk-' + t + '-"]');
+    var amounts = container.querySelectorAll('[id^="am-' + t + '-"]');
+    var pnls = container.querySelectorAll('[id^="pnl-' + t + '-"]');
+    var holdings = [];
+    var total = 0;
+    tickers.forEach(function (tk, i) {
+      var ticker = tk.value.trim().toUpperCase();
+      var amount = parseFloat(amounts[i] ? amounts[i].value : 0) || 0;
+      var pnl = parseFloat(pnls[i] ? pnls[i].value : 0) || null;
+      var peakKey = 'peak_' + t + '_' + ticker;
+      var peak = window[peakKey] || pnl;
+      if (ticker && amount > 0) {
+        holdings.push({ ticker: ticker, amount: amount, pnl: pnl, peak: peak });
+        total += amount;
+      }
+    });
+    holdings.forEach(function (h) {
+      h.pct = total > 0 ? ((h.amount / total) * 100).toFixed(1) : '0.0';
+      h.dropFromPeak = (h.peak !== null && h.pnl !== null) ? (h.peak - h.pnl) : null;
+    });
+    return { holdings: holdings, total: total };
+  }
+
+  /* ── 로딩 상태 ── */
+  function setLoading(t, on) {
+    var btn = document.getElementById('btn-' + t);
+    btn.disabled = on;
+    if (on) {
+      btn.innerHTML = '<div class="spin"></div> 분석 중...';
+      var msgs = t === 's'
+        ? ['최신 시장 데이터 검색 중...', '종목별 현황 분석 중...', '리밸런싱 전략 수립 중...', '추천안 작성 중...']
+        : ['코인 시장 데이터 검색 중...', '보유 코인 분석 중...', '리밸런싱 전략 수립 중...', '추천안 작성 중...'];
+      var i = 0;
+      document.getElementById('rpt-' + t).innerHTML =
+        '<div class="loading-state">' +
+        '<div class="lbar lbar-' + t + '"></div>' +
+        '<div class="lmsg" id="lm-' + t + '">' + msgs[0] + '</div>' +
+        '</div>';
+      window['_li_' + t] = setInterval(function () {
+        i = (i + 1) % msgs.length;
+        var el = document.getElementById('lm-' + t);
+        if (el) el.textContent = msgs[i];
+      }, 1800);
+    } else {
+      clearInterval(window['_li_' + t]);
+      btn.innerHTML = '📊 리밸런싱 분석 실행';
+    }
+  }
+
+  /* ── Claude API ── */
+  async function callClaude(systemPrompt, userPrompt) {
+    var messages = [{ role: 'user', content: userPrompt }];
+    for (var turn = 0; turn < 8; turn++) {
+      var res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'anthropic-version': '2023-06-01',
+          'anthropic-beta': 'web-search-2025-03-05'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 8000,
+          system: systemPrompt,
+          tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+          messages: messages
+        })
+      });
+      if (!res.ok) {
+        var errData = await res.json().catch(function () { return {}; });
+        throw new Error((errData.error && errData.error.message) ? errData.error.message : 'API 오류 (' + res.status + ')');
+      }
+      var data = await res.json();
+      var content = data.content || [];
+      if (data.stop_reason === 'end_turn') {
+        return content.filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('\n');
+      }
+      if (data.stop_reason === 'tool_use') {
+        messages.push({ role: 'assistant', content: content });
+        var tr = content.filter(function (b) { return b.type === 'tool_use'; })
+          .map(function (b) { return { type: 'tool_result', tool_use_id: b.id, content: '검색 완료' }; });
+        messages.push({ role: 'user', content: tr });
+        continue;
+      }
+      var fallback = content.filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('\n');
+      if (fallback.trim()) return fallback;
+      throw new Error('예상치 못한 응답');
+    }
+    throw new Error('최대 반복 횟수 초과');
+  }
+
+  /* ── 분석 실행 ── */
+  window.runAnalysis = async function (t) {
+    var data = getHoldings(t);
+    if (data.holdings.length === 0) {
+      alert('종목과 금액을 먼저 입력해주세요.');
+      return;
+    }
+
+    setLoading(t, true);
+    var now = new Date();
+    var ds = now.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
+    var isStock = (t === 's');
+    var rbDays = window['_rb_' + t + '_days'] || 99;
+    var rbDate = window['_rb_' + t + '_date'] || '미정';
+
+    // 보유 현황 문자열 생성
+    var sellSignals = data.holdings.filter(function(h){ return h.dropFromPeak !== null && h.dropFromPeak >= 10; });
+    var holdingsList = data.holdings.map(function (h) {
+      var pnlStr = h.pnl !== null ? ' | 수익률 ' + (h.pnl >= 0 ? '+' : '') + h.pnl.toFixed(1) + '%' : '';
+      var peakStr = (h.peak !== null && h.dropFromPeak !== null && h.dropFromPeak >= 10)
+        ? ' | ⚠️ 고점(+' + h.peak.toFixed(1) + '%) 대비 -' + h.dropFromPeak.toFixed(1) + '% 하락 → 매도 신호'
+        : '';
+      return h.ticker + ' | ₩' + Math.round(h.amount).toLocaleString('ko-KR') + ' | 비중 ' + h.pct + '%' + pnlStr + peakStr;
+    }).join('\n');
+
+    var systemPrompt, userPrompt;
+
+    if (isStock) {
+      systemPrompt = [
+        '당신은 미국 주식·ETF 포트폴리오 전문가입니다.',
+        '웹 검색으로 각 종목의 최신 뉴스, 주가 동향, 시장 흐름을 파악한 후 리밸런싱 추천을 제공합니다.',
+        '4년 후 목돈 마련을 목표로 하는 공격적 성향의 한국 투자자 대상.',
+        '매수일(매월 5일·20일) 전후 대형 이벤트(FOMC·CPI·실적 등) 여부도 반드시 확인해서 알려줘.',
+        '절대 규칙: 입력된 보유 종목이 몇 개든 단 하나도 빠짐없이 전부 분석. 생략 절대 금지. 각 종목마다 HOLD / 추가매수 / 매도 결정 필수.',
+        '매도 판단 기준: 수익률이 입력된 종목 중 최고점 대비 10~15% 이상 하락한 종목은 매도 신호로 판단한다. 해당 종목은 ② 액션 추천에서 매도 권고를 우선 검토하고, 과거 패턴(지지선, 반등 사례)과 앞으로의 전망(단기/중기 방향성)을 함께 분석해서 전량 매도 / 일부 매도 / 홀드 중 최적 선택을 제안한다. 남겨둘 비중도 명확히 제시한다.',
+        '한국어로 간결하고 명확하게 답변하세요.'
+      ].join(' ');
+
+      userPrompt = [
+        '오늘: ' + ds,
+        '다음 리밸런싱: ' + rbDate + ' (D-' + rbDays + ')',
+        '',
+        '▼ 현재 보유 현황 (총 ₩' + Math.round(data.total).toLocaleString('ko-KR') + ')',
+        holdingsList,
+        '',
+        '⛔ 위 보유 현황 총 ' + data.holdings.length + '개 종목 전부를 반드시 분석해야 한다. 단 하나도 생략 불가. 다음 리밸런싱(D-' + rbDays + ')까지 기준으로 아래 형식으로 추천:',
+        '',
+        '## ① 현재 시장 흐름 요약',
+        '보유 종목들과 관련된 현재 시장 상황 3~4줄',
+        '',
+        '## ② 종목별 액션 추천',
+        '⛔ 위 보유 현황에 있는 모든 종목을 단 하나도 빠짐없이 아래 형식으로 작성할 것. 생략 절대 금지.',
+        '[티커] → [HOLD / 추가매수 / 매도] | 목표비중 XX% | 이유 1~2줄',
+        '(현재 비중 대비 목표 비중을 제시하고, 추가매수/매도라면 대략 얼마나 조정할지도 포함)',
+        '⚠️ 매도 신호 종목(고점 대비 10~15% 이상 하락 표시된 종목)은 반드시 아래 추가 분석 포함:',
+        '  - 과거 유사 패턴 분석 (이전에 이런 하락 후 어떻게 됐는지)',
+        '  - 앞으로의 방향성 예측 (단기 반등 가능성 vs 추가 하락 리스크)',
+        '  - 전량 매도 / 일부 매도(몇 %) / 홀드 중 최적 선택과 이유',
+        '  - 일부 매도 시 남겨둘 목표 비중',
+        '',
+        '## ③ 포트폴리오 전체 평가',
+        '현재 포트폴리오의 강점과 약점 2~3줄',
+        '',
+        '## ④ 리밸런싱 전략 요약',
+        '다음 리밸런싱 때 최종적으로 어떤 구성을 목표로 할지 한눈에 보이게 정리',
+        '▸ [티커] → XX% (현재 ' + '→ 목표)',
+        '',
+        '## ⑤ 리스크 & 주의사항',
+        'D-' + rbDays + '까지 주의해야 할 리스크 요인 2~3가지',
+        '',
+        '## ⑥ 월간 점검 사항 (매월 마지막 주 금요일)',
+        '아래 사항을 간단히 점검:',
+        '- 특정 종목이 ±20% 이상 움직였는가? → 비중 소폭 조정 필요 여부',
+        '- 다음 매수일(5일 또는 20일) 전후 FOMC·CPI·실적 등 대형 이벤트 예정 있는가?',
+        '  있으면: ⚠️ [이벤트명] [날짜] — 매수를 X일로 미루는 것 권장',
+        '  없으면: ✅ 예정된 대형 이벤트 없음 — 정상 매수 진행'
+      ].join('\n');
+
+    } else {
+      systemPrompt = [
+        '당신은 암호화폐 포트폴리오 전문가입니다.',
+        '웹 검색으로 각 코인의 최신 뉴스, 가격 동향, 시장 흐름을 파악한 후 리밸런싱 추천을 제공합니다.',
+        '4년 후 목돈 마련 목표, BTC 위주 보수적 운용.',
+        '사용자 권장 비중: BTC30%/ETH15%/SUI13%/SOL12%/LINK10%/AVAX10%/XRP10%. 현재 비중과 비교해 차이가 크면 조정 권고.',
+        '2028년 목표 트리거: SUI ₩10,000 / SOL $300 / XRP $5 / BTC $150K 도달 시 일부 수익 실현 권고.',
+        '절대 규칙: 입력된 보유 코인이 몇 개든 단 하나도 빠짐없이 전부 분석. 생략 절대 금지. 각 코인마다 HOLD / 추가매수 / 매도 결정 필수.',
+        '매도 판단 기준: 수익률이 입력된 코인 중 최고점 대비 10~15% 이상 하락한 코인은 매도 신호로 판단한다. 해당 코인은 ② 액션 추천에서 매도 권고를 우선 검토하고, 과거 패턴(BTC 사이클, 지지선, 반등 사례)과 앞으로의 전망(단기/중기 방향성)을 함께 분석해서 전량 매도 / 일부 매도 / 홀드 중 최적 선택을 제안한다. 남겨둘 비중도 명확히 제시한다.',
+        '즉시 리밸런싱 트리거 기준: BTC는 비중 자체는 트리거 아님(전략상 높아도 됨), BTC 가격이 전월比 ±30% 이상 급변 시만 트리거. ETH 단독 비중 60% 초과 시 즉시 트리거. 알트(XRP·SUI·SOL·LINK·AVAX) 중 하나라도 단독 30% 초과 시 즉시 트리거.',
+        '한국어로 간결하고 명확하게 답변하세요.'
+      ].join(' ');
+
+      userPrompt = [
+        '오늘: ' + ds,
+        '다음 리밸런싱: ' + rbDate + ' (D-' + rbDays + ')',
+        '',
+        '▼ 현재 보유 현황 (총 ₩' + Math.round(data.total).toLocaleString('ko-KR') + ')',
+        holdingsList,
+        '',
+        '⛔ 위 보유 현황 총 ' + data.holdings.length + '개 종목 전부를 반드시 분석해야 한다. 단 하나도 생략 불가. 다음 리밸런싱(D-' + rbDays + ')까지 기준으로 아래 형식으로 추천:',
+        '',
+        '## ① 현재 코인 시장 흐름 요약',
+        'BTC 도미넌스, 공포탐욕지수, 주요 뉴스 포함 3~4줄',
+        '',
+        '## ② 코인별 액션 추천',
+        '⛔ 위 보유 현황에 있는 모든 코인을 단 하나도 빠짐없이 아래 형식으로 작성할 것. 생략 절대 금지.',
+        '[코인] → [HOLD / 추가매수 / 매도] | 목표비중 XX% | 이유 1~2줄',
+        '(현재 비중 대비 목표 비중을 제시하고, 추가매수/매도라면 대략 얼마나 조정할지도 포함)',
+        '⚠️ 매도 신호 코인(고점 대비 10~15% 이상 하락 표시된 코인)은 반드시 아래 추가 분석 포함:',
+        '  - 과거 유사 패턴 분석 (BTC 사이클상 이런 하락 후 어떻게 됐는지)',
+        '  - 앞으로의 방향성 예측 (단기 반등 가능성 vs 추가 하락 리스크)',
+        '  - 전량 매도 / 일부 매도(몇 %) / 홀드 중 최적 선택과 이유',
+        '  - 일부 매도 시 남겨둘 목표 비중',
+        '',
+        '## ③ 포트폴리오 전체 평가',
+        'BTC 중심성, 위험분산, 전체 방향성 2~3줄',
+        '',
+        '## ④ 리밸런싱 전략 요약',
+        '다음 리밸런싱 때 최종 목표 구성을 한눈에 정리',
+        '▸ [코인] → XX% (현재 → 목표)',
+        '',
+        '## ⑤ 리스크 & 주의사항',
+        'D-' + rbDays + '까지 주의해야 할 리스크 요인 2~3가지',
+        '',
+        '## ⑥ 즉시 리밸런싱 트리거 점검',
+        '아래 세 조건 중 해당 사항 있으면 정기 리밸런싱을 기다리지 말고 즉시 조정 권고:',
+        '1) BTC 가격이 지난달 대비 ±30% 이상 변동했는가? (BTC 비중 자체는 트리거 아님)',
+        '2) ETH 단독 비중이 포트폴리오의 60%를 초과하는가?',
+        '3) 알트코인(XRP·SUI·SOL·LINK·AVAX) 중 하나가 단독으로 30%를 초과하는가?',
+        '해당 없으면: ✅ 트리거 없음 — 다음 정기 리밸런싱(' + rbDate + ')까지 유지',
+        '해당 있으면: ⚡ 즉시 리밸런싱 권고 — 해당 조건과 구체적 조정 방향 제시'
+      ].join('\n');
+    }
+
+    try {
+      var text = await callClaude(systemPrompt, userPrompt);
+      var color = isStock ? '#60a5fa' : '#fbbf24';
+      var html = text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
+        .replace(/^## (.+)$/gm, '<b class="sec-head ' + (isStock ? 'sh-s' : 'sh-c') + '">&gt; $1</b>')
+        .replace(/\bHOLD\b/g, '<span class="action-hold">HOLD</span>')
+        .replace(/추가매수/g, '<span class="action-buy">추가매수</span>')
+        .replace(/\b매도\b/g, '<span class="action-sell">매도</span>');
+
+      document.getElementById('rpt-' + t).innerHTML = '<div class="analysis-result">' + html + '</div>';
+      document.getElementById('time-' + t).textContent =
+        now.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit' }) + ' 생성';
+
+    } catch (err) {
+      document.getElementById('rpt-' + t).innerHTML =
+        '<div class="err">⚠️ 오류: ' + err.message + '</div>';
+    } finally {
+      setLoading(t, false);
+    }
+  };
+
+  /* ── 초기 행 추가 ── */
+  addRow('s'); addRow('s');
+  addRow('c'); addRow('c');
+
+})();
+</script>
+</body>
+</html>
